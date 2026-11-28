@@ -9,6 +9,7 @@ interface Producto {
     id_producto: string;
     url: string;
     precio_objetivo: number;
+    ultimo_precio_alertado: number;
     usuario_email?: string;
 }
 
@@ -66,8 +67,18 @@ async function procesarProducto(producto: Producto) {
         console.log("Historial guardado y producto actualizado en DynamoDB");
 
         // reglas de negocio
-        if (datos.precio <= producto.precio_objetivo) {
+        const alertar = producto.ultimo_precio_alertado !== undefined ? datos.precio < producto.ultimo_precio_alertado : datos.precio <= producto.precio_objetivo;
+
+        if (datos.precio > 0 && alertar) {
             await enviarAlertaSNS(producto, datos.titulo, datos.precio, datos.moneda);
+            await docClient.send(new UpdateCommand({
+                TableName: "PRODUCTOS",
+                Key: { id_producto: producto.id_producto },
+                UpdateExpression: "SET ultimo_precio_alertado = :alertado",
+                ExpressionAttributeValues: { ":alertado": datos.precio }
+            }));
+        } else if (datos.precio > 0 && datos.precio <= producto.precio_objetivo) {
+            console.log(`Oferta ya notificada a ${producto.ultimo_precio_alertado}. Sin nueva baja.`);
         } else {
             console.log(`Sin oferta! Precio actual (${datos.precio}) > Precio objetivo (${producto.precio_objetivo})`);
         }
