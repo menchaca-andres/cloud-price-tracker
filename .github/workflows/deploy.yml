@@ -10,7 +10,8 @@ env:
   ECR_REGISTRY: 834788437299.dkr.ecr.us-east-1.amazonaws.com
   # EC2_HOST: 52.200.215.119 - primera IP utilizada
   # EC2_HOST: 54.242.233.172
-  EC2_HOST: 50.17.38.97
+  # EC2_HOST: 50.17.38.97
+  EC2_HOST: 13.218.224.36
 
 jobs:
   deploy-backend-and-worker:
