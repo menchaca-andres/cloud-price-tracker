@@ -1,32 +1,67 @@
-<section class="card-lista-producto">
-    <div class="header-fila">
-        <h2>Productos monitoreados</h2>
-        <button class="btn-sec" (click)="actualizar.emit()">Actualizar</button>
+<section class="glass-list-tile" aria-labelledby="list-heading">
+  <div class="header-fila">
+    <div>
+      <h2 id="list-heading">Productos monitoreados</h2>
+      <p class="sub">{{ productos().length }} seguimiento(s) en tiempo real</p>
     </div>
 
-    @if (cargando()) {
-    <p>Cargando productos...</p>
-    } @else {
+    <button type="button" class="btn-glass" (click)="actualizar.emit()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+        <polyline points="21 3 21 9 15 9"/>
+      </svg>
+      <span>Actualizar</span>
+    </button>
+  </div>
+
+  @if (cargando()) {
+    <div class="state-msg">Sincronizando precios con DynamoDB...</div>
+  } @else if (productos().length === 0) {
+    <div class="state-msg">Aún no hay productos registrados. Ingresa una URL arriba para comenzar.</div>
+  } @else {
     <div class="lista">
-        @for (prod of productos(); track prod.id_producto) {
-        <div class="item">
-            <div>
-                <strong>{{ prod.titulo || 'Pendiente de primera revisión' }}</strong>
-                <div class="url">{{ prod.url }}</div>
-                <small>Objetivo: {{ prod.precio_objetivo }} {{ prod.moneda }}</small>
+      @for (prod of productos(); track prod.id_producto) {
+        <article
+          class="item"
+          [class.selected]="activoId() === prod.id_producto"
+        >
+          <div class="item-top">
+            <h3 class="item-title">{{ prod.titulo || 'Pendiente de primera revisión' }}</h3>
+            <a [href]="prod.url" target="_blank" rel="noopener noreferrer" class="url">{{ prod.url }}</a>
+          </div>
+
+          <div class="item-bottom">
+            <div class="meta-row">
+              <span class="meta-pill tabular">Objetivo: {{ prod.precio_objetivo }} {{ prod.moneda }}</span>
+              <span class="meta-status">{{ prod.estado }}</span>
             </div>
+
             <div class="acciones">
-                @if (prod.precio_actual != null) {
-                <span class="precio" [class.oferta]="prod.precio_actual <= prod.precio_objetivo">
-                    {{ prod.precio_actual }} {{ prod.moneda }}
-                    @if (prod.precio_actual <= prod.precio_objetivo) { (OFERTA) } </span>
-                        } @else {
-                        <span class="pendiente">Sin revisar</span>
-                        }
-                        <button class="btn-sec" (click)="seleccionar.emit(prod)">Ver historial</button>
+              @if (prod.precio_actual !== null) {
+                <div class="price-box tabular" [class.oferta]="esOferta(prod)">
+                  <span class="price-val">{{ prod.precio_actual }} {{ prod.moneda }}</span>
+                  @if (esOferta(prod)) {
+                    <span class="offer-tag">Oferta</span>
+                  }
+                </div>
+              } @else {
+                <span class="pendiente">Sin revisar</span>
+              }
+
+              <button
+                type="button"
+                class="btn-glass btn-history"
+                (click)="seleccionar.emit(prod)"
+              >
+                <span>Historial</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
             </div>
-        </div>
-        }
+          </div>
+        </article>
+      }
     </div>
-    }
+  }
 </section>

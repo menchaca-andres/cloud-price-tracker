@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ProductosService } from './services/productos.service';
 import { CrearProductoDto, Producto, PuntoHistorial } from './models/producto.model';
 import { FormularioProducto } from './components/formulario-producto/formulario-producto';
@@ -18,9 +18,54 @@ export class App implements OnInit {
   historialSeleccionado = signal<PuntoHistorial[]>([]);
   productoActivo = signal<Producto | null>(null);
   cargando = signal(false);
+  esOscuro = signal(false);
+
+  totalOfertas = computed(
+    () =>
+      this.productos().filter(
+        (p) => p.precio_actual !== null && p.precio_actual > 0 && p.precio_actual <= p.precio_objetivo
+      ).length
+  );
+
+  totalPendientes = computed(
+    () => this.productos().filter((p) => p.precio_actual === null).length
+  );
 
   ngOnInit() {
+    this.sincronizarTema();
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'color-scheme') this.sincronizarTema();
+    });
     this.cargarProductos();
+  }
+
+  private obtenerPreferenciaSistema(): 'dark' | 'light' {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  private sincronizarTema() {
+    let guardado: string | null = null;
+    try {
+      guardado = localStorage.getItem('color-scheme');
+    } catch {}
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    if (meta) meta.content = guardado ?? 'light dark';
+    const actual = guardado === 'dark' || guardado === 'light' ? guardado : this.obtenerPreferenciaSistema();
+    this.esOscuro.set(actual === 'dark');
+  }
+
+  establecerTema(objetivo: 'light' | 'dark') {
+    const sistema = this.obtenerPreferenciaSistema();
+    try {
+      if (objetivo === sistema) {
+        localStorage.removeItem('color-scheme');
+      } else {
+        localStorage.setItem('color-scheme', objetivo);
+      }
+    } catch {}
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    if (meta) meta.content = objetivo === sistema ? 'light dark' : objetivo;
+    this.esOscuro.set(objetivo === 'dark');
   }
 
   cargarProductos() {
@@ -29,6 +74,13 @@ export class App implements OnInit {
       next: (res) => {
         this.productos.set(res.productos);
         this.cargando.set(false);
+        const activo = this.productoActivo();
+        if (activo) {
+          const actualizado = res.productos.find((p) => p.id_producto === activo.id_producto);
+          if (actualizado) this.productoActivo.set(actualizado);
+        } else if (res.productos.length > 0) {
+          this.onVerHistorial(res.productos[0]);
+        }
       },
       error: () => this.cargando.set(false),
     });
