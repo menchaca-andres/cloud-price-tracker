@@ -1,10 +1,135 @@
 <section class="glass-history-tile" aria-labelledby="history-heading">
   <div class="history-head">
-    <h2 id="history-heading">{{ producto().titulo || producto().id_producto }}</h2>
+    <div class="title-row">
+      <h2 id="history-heading">{{ producto().titulo || producto().id_producto }}</h2>
+      @if (estadisticas()?.enMinimoHistorico) {
+        <span class="min-badge">Mínimo histórico</span>
+      }
+    </div>
     <p class="target-info tabular">
       Historial de precios · Objetivo: <strong>{{ producto().precio_objetivo }} {{ producto().moneda }}</strong>
     </p>
   </div>
+
+  @if (estadisticas(); as stats) {
+    <div class="stats-strip">
+      <div class="stat-pill">
+        <span class="stat-label">Mínimo</span>
+        <strong class="stat-val tabular">{{ stats.minimo }} {{ stats.moneda }}</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">Máximo</span>
+        <strong class="stat-val tabular">{{ stats.maximo }} {{ stats.moneda }}</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">Variación</span>
+        <strong
+          class="stat-val tabular"
+          [class.delta-down]="stats.variacionPct !== null && stats.variacionPct < 0"
+          [class.delta-up]="stats.variacionPct !== null && stats.variacionPct > 0"
+        >
+          {{ formatearVariacion(stats.variacionPct) }}
+        </strong>
+      </div>
+    </div>
+  }
+
+  @if (grafica(); as g) {
+    <div class="chart-card">
+      <div class="chart-meta">
+        <div class="legend">
+          <span class="legend-item">
+            <span class="line-sample solid" aria-hidden="true"></span>
+            Precio
+          </span>
+          <span class="legend-item">
+            <span class="line-sample dashed" aria-hidden="true"></span>
+            Objetivo ({{ producto().precio_objetivo }})
+          </span>
+        </div>
+
+        @if (puntoEnfocado(); as pt) {
+          <span class="readout tabular">
+            {{ pt.precio }} {{ pt.moneda }} · {{ pt.timestamp | date:'short' }}
+          </span>
+        }
+      </div>
+
+      <svg
+        class="trend-svg"
+        [attr.viewBox]="'0 0 ' + g.width + ' ' + g.height"
+        role="img"
+        [attr.aria-label]="'Gráfico de tendencia de precios para ' + (producto().titulo || producto().id_producto)"
+      >
+        <defs>
+          <linearGradient id="priceAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="currentColor" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="currentColor" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+
+        <!-- Horizontal grid lines + Y ticks -->
+        @for (tick of g.yTicks; track tick.y) {
+          <line
+            [attr.x1]="g.pad.left"
+            [attr.x2]="g.width - g.pad.right"
+            [attr.y1]="tick.y"
+            [attr.y2]="tick.y"
+            class="grid-line"
+          />
+          <text
+            [attr.x]="g.pad.left - 8"
+            [attr.y]="tick.y + 3.5"
+            text-anchor="end"
+            class="axis-label tabular"
+          >
+            {{ tick.label }}
+          </text>
+        }
+
+        <!-- Target price dashed line -->
+        <line
+          [attr.x1]="g.pad.left"
+          [attr.x2]="g.width - g.pad.right"
+          [attr.y1]="g.objetivoY"
+          [attr.y2]="g.objetivoY"
+          class="target-line"
+        />
+
+        <!-- Area fill -->
+        @if (g.areaPath) {
+          <path [attr.d]="g.areaPath" fill="url(#priceAreaGrad)" />
+        }
+
+        <!-- Price trend line -->
+        @if (g.puntos.length > 1) {
+          <path [attr.d]="g.linePath" class="trend-line" fill="none" />
+        }
+
+        <!-- Interactive keyboard-accessible data points -->
+        @for (pt of g.puntos; track pt.timestamp) {
+          <g
+            class="point-group"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="pt.precio + ' ' + pt.moneda + ' el ' + (pt.timestamp | date:'short')"
+            (mouseenter)="puntoEnfocado.set(pt)"
+            (mouseleave)="puntoEnfocado.set(null)"
+            (focus)="puntoEnfocado.set(pt)"
+            (blur)="puntoEnfocado.set(null)"
+          >
+            <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="11" class="hit-area" />
+            <circle
+              [attr.cx]="pt.x"
+              [attr.cy]="pt.y"
+              [attr.r]="puntoEnfocado()?.timestamp === pt.timestamp ? 5.5 : 4"
+              class="data-dot"
+            />
+          </g>
+        }
+      </svg>
+    </div>
+  }
 
   @if (historial().length === 0) {
     <div class="empty-history">
