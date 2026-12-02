@@ -1,31 +1,50 @@
-<section class="card-historial-precio">
-    <h2>Historial: {{ producto().titulo || producto().id_producto }}</h2>
-    @if (historial().length === 0) {
-    <p>Todavía no hay puntos registrados en HISTORIAL DE PRECIOS.</p>
-    } @else {
-    <table>
+<section class="glass-history-tile" aria-labelledby="history-heading">
+  <div class="history-head">
+    <h2 id="history-heading">{{ producto().titulo || producto().id_producto }}</h2>
+    <p class="target-info tabular">
+      Historial de precios · Objetivo: <strong>{{ producto().precio_objetivo }} {{ producto().moneda }}</strong>
+    </p>
+  </div>
+
+  @if (historial().length === 0) {
+    <div class="empty-history">
+      Aún no hay lecturas registradas en el historial.
+    </div>
+  } @else {
+    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="history-heading">
+      <table>
         <thead>
-            <tr>
-                <th>Fecha</th>
-                <th>Precio</th>
-                <th>Evidencia</th>
-            </tr>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Precio</th>
+            <th scope="col">Evidencia</th>
+          </tr>
         </thead>
         <tbody>
-            @for (h of historial(); track h.timestamp) {
+          @for (h of historial(); track h.timestamp) {
             <tr>
-                <td>{{ h.timestamp | date:'short' }}</td>
-                <td><strong>{{ h.precio }} {{ h.moneda }}</strong></td>
-                <td>
-                    @if (h.captura_ruta?.startsWith('http')) {
-                    <a href="{{ h.captura_ruta }}" target="_blank">Ver captura</a>
-                    } @else {
-                    <span>Local</span>
-                    }
-                </td>
+              <th scope="row" class="tabular">{{ h.timestamp | date:'short' }}</th>
+              <td class="tabular">
+                <strong>{{ h.precio }} {{ h.moneda }}</strong>
+              </td>
+              <td>
+                @if (h.captura_ruta?.startsWith('http')) {
+                  <a [href]="h.captura_ruta" target="_blank" rel="noopener noreferrer" class="evidence-link">
+                    <span>Ver captura</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                      <polyline points="15 3 21 3 21 9"/>
+                      <line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                  </a>
+                } @else {
+                  <span class="local-tag">Local</span>
+                }
+              </td>
             </tr>
-            }
+          }
         </tbody>
-    </table>
-    }
+      </table>
+    </div>
+  }
 </section>

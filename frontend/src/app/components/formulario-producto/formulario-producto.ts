@@ -12,7 +12,7 @@ export class FormularioProducto {
     crearProducto = output<CrearProductoDto>();
     url = '';
     precioObjetivo: number | null = null;
-    moneda = 'USD';
+    moneda = 'BOB';
 
     enviar() {
         if (!this.url || !this.precioObjetivo) return;

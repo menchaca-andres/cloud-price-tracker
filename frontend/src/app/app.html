@@ -1,15 +1,116 @@
-<main class="container">
-  <header>
-    <h1>Cloud Price Tracker</h1>
-    <p>Monitoreo inteligente de precios y ofertas en AWS</p>
+<div class="spatial-stage">
+  <!-- Top Floating Liquid Glass Bar -->
+  <header class="glass-topbar">
+    <div class="brand">
+      <div class="logo-plate">
+        <img src="logo-tracker.svg" alt="Cloud Price Tracker" width="24" height="24" />
+      </div>
+      <div class="brand-text">
+        <h1>Cloud Price Tracker</h1>
+        <p>Monitoreo inteligente en AWS</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="theme-segmented" role="group" aria-label="Tema de apariencia">
+        <button
+          type="button"
+          class="seg-btn"
+          [class.active]="!esOscuro()"
+          [attr.aria-pressed]="!esOscuro()"
+          (click)="establecerTema('light')"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <span>Light</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.active]="esOscuro()"
+          [attr.aria-pressed]="esOscuro()"
+          (click)="establecerTema('dark')"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span>Dark</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="icon-pill"
+        (click)="cargarProductos()"
+        aria-label="Actualizar productos"
+        title="Actualizar datos"
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
+    </div>
   </header>
 
-  <app-formulario-producto (crearProducto)="onCrearProducto($event)" />
+  <!-- Main Frosted Liquid Glass Bento Shell -->
+  <main class="glass-shell">
+    <!-- Top Bento Row: KPIs + Registration -->
+    <section class="bento-top" aria-label="Resumen y registro">
+      <div class="kpi-grid">
+        <article class="glass-tile kpi">
+          <span class="kpi-label">Monitoreados</span>
+          <strong class="kpi-value tabular">{{ productos().length }}</strong>
+          <span class="kpi-sub">Productos activos</span>
+        </article>
 
-  <app-lista-producto [productos]="productos()" [cargando]="cargando()" (actualizar)="cargarProductos()"
-    (seleccionar)="onVerHistorial($event)" />
+        <article class="glass-tile kpi kpi-offer">
+          <span class="kpi-label">En oferta</span>
+          <strong class="kpi-value tabular">{{ totalOfertas() }}</strong>
+          <span class="kpi-sub">Bajo precio objetivo</span>
+        </article>
 
-  @if (productoActivo(); as prod) {
-  <app-historial-precio [producto]="prod" [historial]="historialSeleccionado()" />
-  }
-</main>
+        <article class="glass-tile kpi">
+          <span class="kpi-label">Pendientes</span>
+          <strong class="kpi-value tabular">{{ totalPendientes() }}</strong>
+          <span class="kpi-sub">Esperando barrido</span>
+        </article>
+
+        <article class="glass-tile kpi">
+          <span class="kpi-label">Nube AWS</span>
+          <strong class="kpi-value kpi-region">us-east-1</strong>
+          <span class="kpi-sub">S3 · EC2 · DynamoDB · SNS</span>
+        </article>
+      </div>
+
+      <app-formulario-producto (crearProducto)="onCrearProducto($event)" />
+    </section>
+
+    <!-- Main 2-Column Bento Workspace -->
+    <section class="bento-workspace" aria-label="Productos e historial">
+      <div class="workspace-list">
+        <app-lista-producto
+          [productos]="productos()"
+          [cargando]="cargando()"
+          [activoId]="productoActivo()?.id_producto ?? null"
+          (actualizar)="cargarProductos()"
+          (seleccionar)="onVerHistorial($event)"
+        />
+      </div>
+
+      <aside class="workspace-detail">
+        @if (productoActivo(); as prod) {
+          <app-historial-precio [producto]="prod" [historial]="historialSeleccionado()" />
+        } @else {
+          <div class="glass-tile empty-detail">
+            <img src="logo-tracker.svg" alt="" width="36" height="36" class="empty-mark" />
+            <h2>Detalle e historial</h2>
+            <p>Selecciona un producto de la lista para ver su evolución de precios y evidencia en Amazon S3.</p>
+          </div>
+        }
+      </aside>
+    </section>
+  </main>
+</div>
