@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { docClient } from "../config/dynamo";
-import { PutCommand, ScanCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, ScanCommand, QueryCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 
 // post /api/productos - registrar nuevo producto
@@ -76,6 +76,67 @@ export async function obtenerHistorial(req: Request, res: Response) {
         });
     } catch (error) {
         console.error("Error al obtener historial:", error);
+        res.status(500).json({ error: "Error interno del backend" });
+    }
+}
+
+// patch /api/productos/:id/estado - pausar o reanudar monitoreo
+export async function cambiarEstadoProducto(req: Request, res: Response) {
+    try {
+        const { id } = req.params;
+        const { estado } = req.body || {};
+
+        if (estado !== "ACTIVO" && estado !== "PAUSADO") {
+            return res.status(400).json({ error: "El estado debe ser ACTIVO o PAUSADO" });
+        }
+
+        const respuesta = await docClient.send(new UpdateCommand({
+            TableName: "PRODUCTOS",
+            Key: { id_producto: id },
+            UpdateExpression: "SET estado = :estado",
+            ExpressionAttributeValues: { ":estado": estado },
+            ReturnValues: "ALL_NEW"
+        }));
+
+        res.json({
+            mensaje: `Estado actualizado a ${estado}`,
+            producto: respuesta.Attributes
+        });
+    } catch (error) {
+        console.error("Error al cambiar estado del producto:", error);
+        res.status(500).json({ error: "Error interno del backend" });
+    }
+}
+
+// delete /api/productos/:id - eliminar producto y su historial
+export async function eliminarProducto(req: Request, res: Response) {
+    try {
+        const { id } = req.params;
+
+        await docClient.send(new DeleteCommand({
+            TableName: "PRODUCTOS",
+            Key: { id_producto: id }
+        }));
+
+        const historial = await docClient.send(new QueryCommand({
+            TableName: "HISTORIAL_PRECIOS",
+            KeyConditionExpression: "id_historial = :id",
+            ExpressionAttributeValues: { ":id": id }
+        }));
+
+        for (const item of historial.Items || []) {
+            await docClient.send(new DeleteCommand({
+                TableName: "HISTORIAL_PRECIOS",
+                Key: {
+                    id_historial: item.id_historial,
+                    timestamp: item.timestamp
+                }
+            }));
+        }
+
+        res.json({ mensaje: "Producto eliminado con éxito", id_producto: id });
+    } catch (error) {
+        console.error("Error al eliminar producto:", error);
         res.status(500).json({ error: "Error interno del backend" });
     }
 }

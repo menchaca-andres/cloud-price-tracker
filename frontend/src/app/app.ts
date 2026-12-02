@@ -96,4 +96,21 @@ export class App implements OnInit {
       this.historialSeleccionado.set(res.historial);
     });
   }
+
+  onAlternarEstado(producto: Producto) {
+    const nuevoEstado = producto.estado === 'ACTIVO' ? 'PAUSADO' : 'ACTIVO';
+    this.productosService.cambiarEstado(producto.id_producto, nuevoEstado).subscribe(() => {
+      this.cargarProductos();
+    });
+  }
+
+  onEliminarProducto(producto: Producto) {
+    this.productosService.eliminar(producto.id_producto).subscribe(() => {
+      if (this.productoActivo()?.id_producto === producto.id_producto) {
+        this.productoActivo.set(null);
+        this.historialSeleccionado.set([]);
+      }
+      this.cargarProductos();
+    });
+  }
 }

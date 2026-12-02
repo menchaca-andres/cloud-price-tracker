@@ -23,4 +23,12 @@ export class ProductosService {
   obtenerHistorial(id: string): Observable<{ historial: PuntoHistorial[] }> {
     return this.http.get<{ historial: PuntoHistorial[] }>(`${this.apiUrl}/${id}/historial`);
   }
+
+  cambiarEstado(id: string, estado: 'ACTIVO' | 'PAUSADO'): Observable<{ producto: Producto }> {
+    return this.http.patch<{ producto: Producto }>(`${this.apiUrl}/${id}/estado`, { estado });
+  }
+
+  eliminar(id: string): Observable<{ mensaje: string }> {
+    return this.http.delete<{ mensaje: string }>(`${this.apiUrl}/${id}`);
+  }
 }

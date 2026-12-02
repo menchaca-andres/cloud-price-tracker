@@ -97,6 +97,8 @@
           [activoId]="productoActivo()?.id_producto ?? null"
           (actualizar)="cargarProductos()"
           (seleccionar)="onVerHistorial($event)"
+          (alternarEstado)="onAlternarEstado($event)"
+          (eliminar)="onEliminarProducto($event)"
         />
       </div>
 
