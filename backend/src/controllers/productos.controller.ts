@@ -1,12 +1,13 @@
 import { Request, Response } from "express";
 import { docClient } from "../config/dynamo";
-import { PutCommand, ScanCommand, QueryCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, ScanCommand, QueryCommand, UpdateCommand, DeleteCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
+import { AuthRequest } from "../middlewares/auth.middleware";
 
 // post /api/productos - registrar nuevo producto
-export async function crearProducto(req: Request, res: Response) {
+export async function crearProducto(req: AuthRequest, res: Response) {
     try {
-        const { url, precio_objetivo, usuario_email, moneda = "USD" } = req.body || {};
+        const { url, precio_objetivo, moneda = "BOB" } = req.body || {};
 
         if (!url || !precio_objetivo) {
             return res.status(400).json({ error: "URL y precio objetivo son obligatorios" });
@@ -15,10 +16,10 @@ export async function crearProducto(req: Request, res: Response) {
         const nuevoProducto = {
             id_producto: randomUUID(),
             url,
-            precio_objetivo,
+            precio_objetivo: Number(precio_objetivo),
             precio_actual: null,
             moneda,
-            usuario_email: "4mrvro@gmail.com",
+            usuario_email: req.usuario!.email,
             estado: "ACTIVO",
             creado_en: new Date().toISOString()
         };
@@ -28,10 +29,7 @@ export async function crearProducto(req: Request, res: Response) {
             Item: nuevoProducto
         }));
 
-        res.status(201).json({
-            mensaje: "Producto registrado con éxito",
-            producto: nuevoProducto
-        });
+        res.status(201).json({ mensaje: "Producto registrado con éxito", producto: nuevoProducto });
     } catch (error) {
         console.error("Error al registrar producto:", error);
         res.status(500).json({ error: "Error interno del backend" });
@@ -39,10 +37,12 @@ export async function crearProducto(req: Request, res: Response) {
 }
 
 // get /api/productos - listar productos
-export async function listarProductos(req: Request, res: Response) {
+export async function listarProductos(req: AuthRequest, res: Response) {
     try {
         const respuesta = await docClient.send(new ScanCommand({
-            TableName: "PRODUCTOS"
+            TableName: "PRODUCTOS",
+            FilterExpression: "usuario_email = :email",
+            ExpressionAttributeValues: { ":email": req.usuario!.email }
         }));
 
         res.json({
@@ -56,21 +56,30 @@ export async function listarProductos(req: Request, res: Response) {
 }
 
 // get /api/productos/:id/historial
-export async function obtenerHistorial(req: Request, res: Response) {
+export async function obtenerHistorial(req: AuthRequest, res: Response) {
     try {
         const { id_historial } = req.params;
+
+        const prod = await docClient.send(
+            new GetCommand({
+                TableName: "PRODUCTOS",
+                Key: { id_producto: id_historial }
+            })
+        );
+
+        if (!prod.Item || prod.Item.usuario_email !== req.usuario!.email) {
+            return res.status(404).json({ error: "Producto no encontrado" });
+        }
 
         const respuesta = await docClient.send(new QueryCommand({
             TableName: "HISTORIAL_PRECIOS",
             KeyConditionExpression: "id_historial = :id_historial",
-            ExpressionAttributeValues: {
-                ":id_historial": id_historial
-            },
+            ExpressionAttributeValues: { ":id_historial": id_historial },
             ScanIndexForward: true
         }));
 
         res.json({
-            id_historial: id_historial,
+            id_historial,
             total_puntos: respuesta.Items?.length || 0,
             historial: respuesta.Items || []
         });
@@ -81,7 +90,7 @@ export async function obtenerHistorial(req: Request, res: Response) {
 }
 
 // patch /api/productos/:id/estado - pausar o reanudar monitoreo
-export async function cambiarEstadoProducto(req: Request, res: Response) {
+export async function cambiarEstadoProducto(req: AuthRequest, res: Response) {
     try {
         const { id } = req.params;
         const { estado } = req.body || {};
@@ -94,7 +103,8 @@ export async function cambiarEstadoProducto(req: Request, res: Response) {
             TableName: "PRODUCTOS",
             Key: { id_producto: id },
             UpdateExpression: "SET estado = :estado",
-            ExpressionAttributeValues: { ":estado": estado },
+            ConditionExpression: "usuario_email = :email",
+            ExpressionAttributeValues: { ":estado": estado, ":email": req.usuario!.email },
             ReturnValues: "ALL_NEW"
         }));
 
@@ -102,20 +112,25 @@ export async function cambiarEstadoProducto(req: Request, res: Response) {
             mensaje: `Estado actualizado a ${estado}`,
             producto: respuesta.Attributes
         });
-    } catch (error) {
+    } catch (error: any) {
+        if (error.name === "ConditionalCheckFailedException") {
+            return res.status(404).json({ error: "Producto no encontrado" });
+        }
         console.error("Error al cambiar estado del producto:", error);
         res.status(500).json({ error: "Error interno del backend" });
     }
 }
 
 // delete /api/productos/:id - eliminar producto y su historial
-export async function eliminarProducto(req: Request, res: Response) {
+export async function eliminarProducto(req: AuthRequest, res: Response) {
     try {
         const { id } = req.params;
 
         await docClient.send(new DeleteCommand({
             TableName: "PRODUCTOS",
-            Key: { id_producto: id }
+            Key: { id_producto: id },
+            ConditionExpression: "usuario_email = :email",
+            ExpressionAttributeValues: { ":email": req.usuario!.email }
         }));
 
         const historial = await docClient.send(new QueryCommand({
@@ -135,7 +150,10 @@ export async function eliminarProducto(req: Request, res: Response) {
         }
 
         res.json({ mensaje: "Producto eliminado con éxito", id_producto: id });
-    } catch (error) {
+    } catch (error: any) {
+        if (error.name === "ConditionalCheckFailedException") {
+            return res.status(404).json({ error: "Producto no encontrado" });
+        }
         console.error("Error al eliminar producto:", error);
         res.status(500).json({ error: "Error interno del backend" });
     }
