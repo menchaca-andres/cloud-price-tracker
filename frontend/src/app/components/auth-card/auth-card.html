@@ -1,0 +1,43 @@
+<section class="auth-wrapper" aria-labelledby="auth-title">
+    <div class="auth-tile">
+        <div class="auth-head">
+            <h2 id="auth-title">{{ modoRegistro() ? 'Crear cuenta' : 'Iniciar sesión' }}</h2>
+            <p>Guarda tus enlaces y recibe alertas privadas de precio</p>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+            <button type="button" [class.active]="!modoRegistro()" (click)="cambiarModo(false)">Ingresar</button>
+            <button type="button" [class.active]="modoRegistro()" (click)="cambiarModo(true)">Registrarse</button>
+        </div>
+
+        <form (ngSubmit)="enviar()" class="auth-form">
+            @if (modoRegistro()) {
+            <div class="field">
+                <label for="auth-nombre">Nombre</label>
+                <input id="auth-nombre" type="text" [(ngModel)]="nombre" name="nombre" placeholder="Tu nombre"
+                    required />
+            </div>
+            }
+
+            <div class="field">
+                <label for="auth-email">Correo electrónico</label>
+                <input id="auth-email" type="email" [(ngModel)]="email" name="email" placeholder="correo@ejemplo.com"
+                    required />
+            </div>
+
+            <div class="field">
+                <label for="auth-pass">Contraseña</label>
+                <input id="auth-pass" type="password" [(ngModel)]="password" name="password"
+                    placeholder="Mínimo 6 caracteres" minlength="6" required />
+            </div>
+
+            @if (error()) {
+            <p class="auth-error" role="alert">{{ error() }}</p>
+            }
+
+            <button type="submit" class="btn-submit" [disabled]="cargando()">
+                {{ cargando() ? 'Procesando...' : (modoRegistro() ? 'Crear cuenta' : 'Iniciar sesión') }}
+            </button>
+        </form>
+    </div>
+</section>
