@@ -22,11 +22,22 @@ async function enviarAlertaSNS(producto: Producto, titulo: string, precio: numbe
         return;
     }
 
+    const destinatario = (producto.usuario_email || "").trim().toLowerCase();
+
     await snsClient.send(new PublishCommand({
         TopicArn: topicArn,
         Subject: `Baja de precio: ${titulo.slice(0, 50)}`,
-        Message: mensaje
+        Message: mensaje,
+        ...(destinatario && {
+            MessageAttributes: {
+                usuario_email: {
+                    DataType: "String",
+                    StringValue: destinatario
+                }
+            }
+        })
     }));
+
     console.log("Alerta REAL enviada por Amazon SNS");
 }
 

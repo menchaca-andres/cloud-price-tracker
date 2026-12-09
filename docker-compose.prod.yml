@@ -8,6 +8,8 @@ services:
     environment:
       - PORT=3000
       - AWS_REGION=us-east-1
+      - SNS_TOPIC_ARN=arn:aws:sns:us-east-1:834788437299:PriceTrackerAlerts
+      - JWT_SECRET=4ydee_j
 
   worker:
     image: 834788437299.dkr.ecr.us-east-1.amazonaws.com/price-tracker-worker:latest
