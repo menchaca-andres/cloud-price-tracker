@@ -4,36 +4,37 @@
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
     color-scheme: dark;
   }
+
   &:has(> head > meta[name="color-scheme"][content="light"]) {
     color-scheme: light;
   }
 
-  /* Apple San Francisco Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --font-sans: -apple-system,
+  BlinkMacSystemFont,
+  "SF Pro Display",
+  "SF Pro Text",
+  "Helvetica Neue",
+  system-ui,
+  sans-serif;
 
-  /* Apple Liquid Glass Material Tokens (Neutral Monochrome + Subtle Emerald Offer) */
-  --bg-base: light-dark(#dcd8d1, #0c0e12);
-  --bg-orb-1: light-dark(rgba(196, 184, 168, 0.78), rgba(71, 85, 105, 0.28));
-  --bg-orb-2: light-dark(rgba(182, 194, 206, 0.65), rgba(51, 65, 85, 0.24));
-  --bg-orb-3: light-dark(rgba(224, 217, 206, 0.85), rgba(30, 41, 59, 0.35));
+  --bg-base: light-dark(#ffffff, #1c1c1e);
+  --bg-orb-1: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.025));
+  --bg-orb-2: light-dark(rgba(15, 23, 42, 0.03), rgba(0, 0, 0, 0.16));
+  --bg-orb-3: light-dark(rgba(0, 0, 0, 0.025), rgba(255, 255, 255, 0.018));
 
-  --glass-shell: light-dark(rgba(255, 255, 255, 0.44), rgba(28, 30, 36, 0.58));
-  --glass-tile: light-dark(rgba(255, 255, 255, 0.58), rgba(38, 41, 50, 0.64));
-  --glass-tile-hover: light-dark(rgba(255, 255, 255, 0.78), rgba(52, 56, 68, 0.76));
-  --glass-pill: light-dark(rgba(255, 255, 255, 0.52), rgba(28, 30, 36, 0.68));
-  --glass-input: light-dark(rgba(255, 255, 255, 0.68), rgba(18, 20, 26, 0.6));
+  --glass-shell: light-dark(rgba(245, 245, 247, 0.65), rgba(28, 28, 30, 0.74));
+  --glass-tile: light-dark(rgba(255, 255, 255, 0.78), rgba(28, 28, 30, 0.84));
+  --glass-tile-hover: light-dark(rgba(255, 255, 255, 0.94), rgba(44, 44, 46, 0.9));
+  --glass-pill: light-dark(rgba(245, 245, 247, 0.72), rgba(28, 28, 30, 0.78));
+  --glass-input: light-dark(rgba(255, 255, 255, 0.88), rgba(37, 37, 39, 0.88));
 
-  --glass-border: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.13));
-  --glass-border-subtle: light-dark(rgba(29, 29, 31, 0.09), rgba(255, 255, 255, 0.1));
-  --glass-highlight: light-dark(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.16));
-  --glass-shadow: light-dark(
-    0 24px 60px rgba(24, 22, 18, 0.14),
-    0 24px 64px rgba(0, 0, 0, 0.55)
-  );
-  --tile-shadow: light-dark(
-    0 4px 16px rgba(20, 20, 22, 0.05),
-    0 4px 20px rgba(0, 0, 0, 0.28)
-  );
+  --glass-border: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
+  --glass-border-subtle: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.13));
+  --glass-highlight: light-dark(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.07));
+  --glass-shadow: light-dark(0 0 40px rgba(0, 0, 0, 0.07),
+    0 0 48px rgba(0, 0, 0, 0.52));
+  --tile-shadow: light-dark(0 4px 16px rgba(0, 0, 0, 0.04),
+    0 6px 24px rgba(0, 0, 0, 0.36));
 
   --text-primary: light-dark(#1d1d1f, #f5f5f7);
   --text-secondary: light-dark(#515154, #a1a1a6);
@@ -67,6 +68,8 @@ html {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.45;
+  scroll-padding-top: 64px;
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -109,15 +112,16 @@ body {
 
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass-shell: light-dark(#f2f1ee, #16181e);
-    --glass-tile: light-dark(#ffffff, #20232b);
-    --glass-tile-hover: light-dark(#f7f7f8, #2a2e38);
-    --glass-pill: light-dark(#ffffff, #1e2028);
-    --glass-input: light-dark(#ffffff, #13151b);
+    --glass-shell: light-dark(#f2f1ee, #1c1c1e);
+    --glass-tile: light-dark(#ffffff, #1c1c1e);
+    --glass-tile-hover: light-dark(#f7f7f8, #2c2c2e);
+    --glass-pill: light-dark(#ffffff, #1c1c1e);
+    --glass-input: light-dark(#ffffff, #252527);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

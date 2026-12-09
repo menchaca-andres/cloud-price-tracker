@@ -1,43 +1,76 @@
-<section class="auth-wrapper" aria-labelledby="auth-title">
-    <div class="auth-tile">
-        <div class="auth-head">
-            <h2 id="auth-title">{{ modoRegistro() ? 'Crear cuenta' : 'Iniciar sesión' }}</h2>
-            <p>Guarda tus enlaces y recibe alertas privadas de precio</p>
-        </div>
-
-        <div class="mode-tabs" role="tablist">
-            <button type="button" [class.active]="!modoRegistro()" (click)="cambiarModo(false)">Ingresar</button>
-            <button type="button" [class.active]="modoRegistro()" (click)="cambiarModo(true)">Registrarse</button>
-        </div>
-
-        <form (ngSubmit)="enviar()" class="auth-form">
-            @if (modoRegistro()) {
-            <div class="field">
-                <label for="auth-nombre">Nombre</label>
-                <input id="auth-nombre" type="text" [(ngModel)]="nombre" name="nombre" placeholder="Tu nombre"
-                    required />
-            </div>
-            }
-
-            <div class="field">
-                <label for="auth-email">Correo electrónico</label>
-                <input id="auth-email" type="email" [(ngModel)]="email" name="email" placeholder="correo@ejemplo.com"
-                    required />
-            </div>
-
-            <div class="field">
-                <label for="auth-pass">Contraseña</label>
-                <input id="auth-pass" type="password" [(ngModel)]="password" name="password"
-                    placeholder="Mínimo 6 caracteres" minlength="6" required />
-            </div>
-
-            @if (error()) {
-            <p class="auth-error" role="alert">{{ error() }}</p>
-            }
-
-            <button type="submit" class="btn-submit" [disabled]="cargando()">
-                {{ cargando() ? 'Procesando...' : (modoRegistro() ? 'Crear cuenta' : 'Iniciar sesión') }}
-            </button>
-        </form>
+<main class="auth-wrapper" aria-labelledby="auth-title">
+  <div class="auth-tile">
+    <div class="auth-head">
+      <div class="auth-logo">
+        <img src="logo-tracker.svg" alt="Cloud Price Tracker" width="28" height="28" />
+      </div>
+      <h1 id="auth-title">{{ modoRegistro() ? 'Crear cuenta' : 'Iniciar sesión' }}</h1>
+      <p>Guarda tus enlaces y recibe alertas privadas de precio</p>
     </div>
-</section>
+
+    <div class="mode-tabs" role="tablist">
+      <button type="button" [class.active]="!modoRegistro()" (click)="cambiarModo(false)">Ingresar</button>
+      <button type="button" [class.active]="modoRegistro()" (click)="cambiarModo(true)">Registrarse</button>
+    </div>
+
+    <form (ngSubmit)="enviar()" class="auth-form">
+      @if (modoRegistro()) {
+        <div class="field">
+          <label for="auth-nombre">Nombre</label>
+          <input id="auth-nombre" type="text" [(ngModel)]="nombre" name="nombre" autocomplete="name" enterkeyhint="next" placeholder="Tu nombre" required />
+        </div>
+      }
+
+      <div class="field">
+        <label for="auth-email">Correo electrónico</label>
+        <input id="auth-email" type="email" [(ngModel)]="email" name="email" autocomplete="username" spellcheck="false" enterkeyhint="next" placeholder="correo@ejemplo.com" required />
+      </div>
+
+      <div class="field">
+        <label for="auth-pass">Contraseña</label>
+        <div class="password-wrap">
+          <input
+            id="auth-pass"
+            [type]="mostrarPassword() ? 'text' : 'password'"
+            [(ngModel)]="password"
+            name="password"
+            [attr.autocomplete]="modoRegistro() ? 'new-password' : 'current-password'"
+            enterkeyhint="done"
+            placeholder="Mínimo 6 caracteres"
+            minlength="6"
+            required
+          />
+          <button
+            type="button"
+            class="btn-eye"
+            [attr.aria-pressed]="mostrarPassword()"
+            [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            (click)="alternarPassword()"
+          >
+            @if (mostrarPassword()) {
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94"/>
+                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
+                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            } @else {
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            }
+          </button>
+        </div>
+      </div>
+
+      @if (error()) {
+        <p class="auth-error" role="alert">{{ error() }}</p>
+      }
+
+      <button type="submit" class="btn-submit" [disabled]="cargando()">
+        {{ cargando() ? 'Procesando...' : (modoRegistro() ? 'Crear cuenta' : 'Iniciar sesión') }}
+      </button>
+    </form>
+  </div>
+</main>

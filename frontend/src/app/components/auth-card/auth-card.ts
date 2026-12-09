@@ -15,6 +15,7 @@ export class AuthCard {
 
     modoRegistro = signal(false);
     cargando = signal(false);
+    mostrarPassword = signal(false);
     error = signal('');
 
     nombre = '';
@@ -23,7 +24,12 @@ export class AuthCard {
 
     cambiarModo(registro: boolean) {
         this.modoRegistro.set(registro);
+        this.mostrarPassword.set(false);
         this.error.set('');
+    }
+
+    alternarPassword() {
+        this.mostrarPassword.update((v) => !v);
     }
 
     enviar() {
