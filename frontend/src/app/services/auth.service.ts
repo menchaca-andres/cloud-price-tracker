@@ -15,7 +15,7 @@ interface AuthResponse {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
     private http = inject(HttpClient);
-    private authUrl = window.location.hostname === 'localhost' ? 'http://localhost:3000/api/auth' : 'http://52.200.215.119:3000/api/auth';
+    private authUrl = window.location.hostname === 'localhost' ? 'http://localhost:3000/api/auth' : 'http://13.218.224.36:3000/api/auth';
     private tokenSignal = signal<string | null>(this.leerStorage('auth_token'));
     private usuarioSignal = signal<UsuarioAuth | null>(this.leerUsuario());
 
