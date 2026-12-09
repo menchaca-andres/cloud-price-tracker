@@ -2,6 +2,29 @@ import { CreateTableCommand } from "@aws-sdk/client-dynamodb";
 import { client } from "../config/dynamo";
 
 async function createTables() {
+    // tabla USUARIOS
+    try {
+        await client.send(
+            new CreateTableCommand({
+                TableName: "USUARIOS",
+                KeySchema: [
+                    { AttributeName: "email", KeyType: "HASH" }
+                ],
+                AttributeDefinitions: [
+                    { AttributeName: "email", AttributeType: "S" }
+                ],
+                BillingMode: "PAY_PER_REQUEST"
+            })
+        );
+        console.log("Tabla USUARIOS creada exitosamente");
+    } catch (error: any) {
+        if (error.name === "ResourceInUseException") {
+            console.log("La tabla USUARIOS ya existe");
+        } else {
+            console.error("Error al crear la tabla USUARIOS: ", error);
+        }
+    }
+
     // tabla PRODUCTOS
     try {
         await client.send(

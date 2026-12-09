@@ -1,18 +1,21 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from './services/auth.service';
 import { ProductosService } from './services/productos.service';
 import { CrearProductoDto, Producto, PuntoHistorial } from './models/producto.model';
 import { FormularioProducto } from './components/formulario-producto/formulario-producto';
 import { ListaProducto } from './components/lista-producto/lista-producto';
 import { HistorialPrecio } from './components/historial-precio/historial-precio';
+import { AuthCard } from './components/auth-card/auth-card';
 
 @Component({
   selector: 'app-root',
-  imports: [FormularioProducto, ListaProducto, HistorialPrecio],
+  imports: [FormularioProducto, ListaProducto, HistorialPrecio, AuthCard],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App implements OnInit {
   private productosService = inject(ProductosService);
+  readonly authService = inject(AuthService);
 
   productos = signal<Producto[]>([]);
   historialSeleccionado = signal<PuntoHistorial[]>([]);
@@ -36,7 +39,9 @@ export class App implements OnInit {
     window.addEventListener('storage', (e) => {
       if (e.key === 'color-scheme') this.sincronizarTema();
     });
-    this.cargarProductos();
+    if (this.authService.estaAutenticado()) {
+      this.cargarProductos();
+    }
   }
 
   private obtenerPreferenciaSistema(): 'dark' | 'light' {
@@ -47,7 +52,7 @@ export class App implements OnInit {
     let guardado: string | null = null;
     try {
       guardado = localStorage.getItem('color-scheme');
-    } catch {}
+    } catch { }
     const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
     if (meta) meta.content = guardado ?? 'light dark';
     const actual = guardado === 'dark' || guardado === 'light' ? guardado : this.obtenerPreferenciaSistema();
@@ -62,7 +67,7 @@ export class App implements OnInit {
       } else {
         localStorage.setItem('color-scheme', objetivo);
       }
-    } catch {}
+    } catch { }
     const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
     if (meta) meta.content = objetivo === sistema ? 'light dark' : objetivo;
     this.esOscuro.set(objetivo === 'dark');
@@ -112,5 +117,12 @@ export class App implements OnInit {
       }
       this.cargarProductos();
     });
+  }
+
+  onCerrarSesion() {
+    this.authService.cerrarSesion();
+    this.productos.set([]);
+    this.productoActivo.set(null);
+    this.historialSeleccionado.set([]);
   }
 }
