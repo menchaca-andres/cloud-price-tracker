@@ -1,175 +1,280 @@
-<section class="glass-history-tile" aria-labelledby="history-heading">
-  <div class="history-head">
-    <div class="title-row">
-      <h2 id="history-heading">{{ producto().titulo || producto().id_producto }}</h2>
-      @if (estadisticas()?.enMinimoHistorico) {
-        <span class="min-badge">Mínimo histórico</span>
-      }
-    </div>
-    <p class="target-info tabular">
-      Historial de precios · Objetivo: <strong>{{ producto().precio_objetivo }} {{ producto().moneda }}</strong>
-    </p>
-  </div>
+<section class="stocks-detail" aria-labelledby="history-heading">
+  <header class="detail-head">
+    <div class="head-left">
+      <div class="title-wrap">
+        <h2 id="history-heading">{{ tituloLimpio() }}</h2>
+        @if (estadisticas()?.enMinimoHistorico) {
+          <span class="pill-offer">Mínimo histórico</span>
+        }
+      </div>
 
-  @if (estadisticas(); as stats) {
-    <div class="stats-strip">
-      <div class="stat-pill">
-        <span class="stat-label">Mínimo</span>
-        <strong class="stat-val tabular">{{ stats.minimo }} {{ stats.moneda }}</strong>
-      </div>
-      <div class="stat-pill">
-        <span class="stat-label">Máximo</span>
-        <strong class="stat-val tabular">{{ stats.maximo }} {{ stats.moneda }}</strong>
-      </div>
-      <div class="stat-pill">
-        <span class="stat-label">Variación</span>
-        <strong
-          class="stat-val tabular"
-          [class.delta-down]="stats.variacionPct !== null && stats.variacionPct < 0"
-          [class.delta-up]="stats.variacionPct !== null && stats.variacionPct > 0"
-        >
-          {{ formatearVariacion(stats.variacionPct) }}
-        </strong>
+      <div class="sub-meta">
+        <a [href]="producto().url" target="_blank" rel="noopener noreferrer" class="store-link">
+          <span>{{ dominio() }}</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <polyline points="15 3 21 3 21 9" />
+            <line x1="10" y1="14" x2="21" y2="3" />
+          </svg>
+        </a>
+        <span class="dot" aria-hidden="true">·</span>
+        <span class="status-text" [class.paused]="producto().estado === 'PAUSADO'">
+          {{ producto().estado === 'ACTIVO' ? 'Monitoreo activo' : 'Monitoreo pausado' }}
+        </span>
       </div>
     </div>
-  }
 
-  @if (grafica(); as g) {
-    <div class="chart-card">
-      <div class="chart-meta">
-        <div class="legend">
-          <span class="legend-item">
-            <span class="line-sample solid" aria-hidden="true"></span>
-            Precio
-          </span>
-          <span class="legend-item">
-            <span class="line-sample dashed" aria-hidden="true"></span>
-            Objetivo ({{ producto().precio_objetivo }})
-          </span>
-        </div>
-
-        @if (puntoEnfocado(); as pt) {
-          <span class="readout tabular">
-            {{ pt.precio }} {{ pt.moneda }} · {{ pt.timestamp | date:'short' }}
+    <div class="head-right">
+      <div class="price-hero tabular">
+        @if (producto().precio_actual !== null) {
+          <strong class="hero-val">{{ producto().precio_actual }} {{ producto().moneda }}</strong>
+        } @else {
+          <strong class="hero-val muted">Pendiente</strong>
+        }
+        @if (estadisticas(); as s) {
+          <span class="hero-delta" [class.down]="s.tendencia === 'down'" [class.up]="s.tendencia === 'up'">
+            {{ formatearVariacion(s.variacionPct) }}
           </span>
         }
       </div>
 
+      <div class="head-actions">
+        <button
+          type="button"
+          class="btn-tool"
+          (click)="alternarEstado.emit(producto())"
+          [attr.aria-label]="producto().estado === 'ACTIVO' ? 'Pausar monitoreo' : 'Reanudar monitoreo'"
+          [title]="producto().estado === 'ACTIVO' ? 'Pausar monitoreo' : 'Reanudar monitoreo'"
+        >
+          @if (producto().estado === 'ACTIVO') {
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+            <span>Pausar</span>
+          } @else {
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <span>Reanudar</span>
+          }
+        </button>
+
+        @if (confirmandoEliminar()) {
+          <button type="button" class="btn-danger" (click)="confirmarEliminar()">Confirmar</button>
+          <button type="button" class="btn-tool" (click)="confirmandoEliminar.set(false)">Cancelar</button>
+        } @else {
+          <button
+            type="button"
+            class="btn-tool danger"
+            (click)="confirmandoEliminar.set(true)"
+            aria-label="Eliminar producto"
+            title="Eliminar producto"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+          </button>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="chart-toolbar">
+    <div class="range-tabs" role="tablist" aria-label="Rango temporal">
+      @for (r of rangos; track r.id) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="rango() === r.id"
+          [class.active]="rango() === r.id"
+          (click)="cambiarRango(r.id)"
+        >
+          {{ r.label }}
+        </button>
+      }
+    </div>
+
+    <div class="scrub-readout tabular">
+      @if (puntoEnfocado(); as pt) {
+        <span class="scrub-date">{{ pt.timestamp | date:'medium' }}</span>
+        <strong>{{ pt.precio }} {{ pt.moneda }}</strong>
+      } @else {
+        <span class="legend-target">Objetivo: {{ producto().precio_objetivo }} {{ producto().moneda }}</span>
+      }
+    </div>
+  </div>
+
+  @if (grafica(); as g) {
+    <div class="chart-stage" [attr.data-trend]="estadisticas()?.tendencia ?? 'flat'">
       <svg
-        class="trend-svg"
+        class="stocks-svg"
         [attr.viewBox]="'0 0 ' + g.width + ' ' + g.height"
+        tabindex="0"
         role="img"
-        [attr.aria-label]="'Gráfico de tendencia de precios para ' + (producto().titulo || producto().id_producto)"
+        [attr.aria-label]="'Gráfico de tendencia de precios para ' + tituloLimpio() + '. Usa flechas izquierda y derecha para recorrer lecturas.'"
+        (pointermove)="onScrub($event)"
+        (pointerleave)="indiceActivo.set(null)"
+        (keydown)="onKeyScrub($event)"
       >
         <defs>
-          <linearGradient id="priceAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="currentColor" stop-opacity="0.18" />
-            <stop offset="100%" stop-color="currentColor" stop-opacity="0.01" />
+          <linearGradient id="stocksAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" class="grad-start" />
+            <stop offset="100%" class="grad-end" />
           </linearGradient>
         </defs>
 
-        <!-- Horizontal grid lines + Y ticks -->
         @for (tick of g.yTicks; track tick.y) {
-          <line
-            [attr.x1]="g.pad.left"
-            [attr.x2]="g.width - g.pad.right"
-            [attr.y1]="tick.y"
-            [attr.y2]="tick.y"
-            class="grid-line"
-          />
-          <text
-            [attr.x]="g.pad.left - 8"
-            [attr.y]="tick.y + 3.5"
-            text-anchor="end"
-            class="axis-label tabular"
-          >
+          <line [attr.x1]="g.pad.left" [attr.x2]="g.width - g.pad.right" [attr.y1]="tick.y" [attr.y2]="tick.y" class="grid-line" />
+          <text [attr.x]="g.width - g.pad.right + 8" [attr.y]="tick.y + 4" text-anchor="start" class="axis-label tabular">
             {{ tick.label }}
           </text>
         }
 
-        <!-- Target price dashed line -->
-        <line
-          [attr.x1]="g.pad.left"
-          [attr.x2]="g.width - g.pad.right"
-          [attr.y1]="g.objetivoY"
-          [attr.y2]="g.objetivoY"
-          class="target-line"
-        />
-
-        <!-- Area fill -->
-        @if (g.areaPath) {
-          <path [attr.d]="g.areaPath" fill="url(#priceAreaGrad)" />
+        @for (xt of g.xTicks; track xt.x) {
+          <line [attr.x1]="xt.x" [attr.x2]="xt.x" [attr.y1]="g.pad.top" [attr.y2]="g.baseY" class="grid-line v-grid" />
+          <text [attr.x]="xt.x" [attr.y]="g.height - 6" text-anchor="middle" class="axis-label tabular">
+            {{ xt.label }}
+          </text>
         }
 
-        <!-- Price trend line -->
+        <line [attr.x1]="g.pad.left" [attr.x2]="g.width - g.pad.right" [attr.y1]="g.objetivoY" [attr.y2]="g.objetivoY" class="target-line" />
+
+        @if (g.areaPath) {
+          <path [attr.d]="g.areaPath" fill="url(#stocksAreaGrad)" />
+        }
+
         @if (g.puntos.length > 1) {
           <path [attr.d]="g.linePath" class="trend-line" fill="none" />
+        } @else {
+          <circle [attr.cx]="g.puntos[0].x" [attr.cy]="g.puntos[0].y" r="4.5" class="active-dot" />
         }
 
-        <!-- Interactive keyboard-accessible data points -->
-        @for (pt of g.puntos; track pt.timestamp) {
-          <g
-            class="point-group"
-            tabindex="0"
-            role="button"
-            [attr.aria-label]="pt.precio + ' ' + pt.moneda + ' el ' + (pt.timestamp | date:'short')"
-            (mouseenter)="puntoEnfocado.set(pt)"
-            (mouseleave)="puntoEnfocado.set(null)"
-            (focus)="puntoEnfocado.set(pt)"
-            (blur)="puntoEnfocado.set(null)"
-          >
-            <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="11" class="hit-area" />
-            <circle
-              [attr.cx]="pt.x"
-              [attr.cy]="pt.y"
-              [attr.r]="puntoEnfocado()?.timestamp === pt.timestamp ? 5.5 : 4"
-              class="data-dot"
-            />
-          </g>
+        @if (puntoEnfocado(); as pt) {
+          <line [attr.x1]="pt.x" [attr.x2]="pt.x" [attr.y1]="g.pad.top" [attr.y2]="g.baseY" class="crosshair-line" />
+          <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="5" class="active-dot" />
+          <text [attr.x]="calloutX()" [attr.y]="16" text-anchor="middle" class="callout-label tabular">
+            {{ pt.precio }} {{ pt.moneda }}
+          </text>
         }
       </svg>
     </div>
+  } @else if (puntosValidos().length > 0) {
+    <div class="empty-range">
+      <span>Sin lecturas registradas en este rango temporal.</span>
+      <button type="button" class="btn-tool" (click)="cambiarRango('todo')">Ver todo el historial</button>
+    </div>
   }
 
-  @if (historial().length === 0) {
-    <div class="empty-history">
-      Aún no hay lecturas registradas en el historial.
-    </div>
-  } @else {
-    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="history-heading">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Fecha</th>
-            <th scope="col">Precio</th>
-            <th scope="col">Evidencia</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (h of historial(); track h.timestamp) {
-            <tr>
-              <th scope="row" class="tabular">{{ h.timestamp | date:'short' }}</th>
-              <td class="tabular">
-                <strong>{{ h.precio }} {{ h.moneda }}</strong>
-              </td>
-              <td>
-                @if (h.captura_ruta?.startsWith('http')) {
-                  <a [href]="h.captura_ruta" target="_blank" rel="noopener noreferrer" class="evidence-link">
-                    <span>Ver captura</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                      <polyline points="15 3 21 3 21 9"/>
-                      <line x1="10" y1="14" x2="21" y2="3"/>
-                    </svg>
-                  </a>
-                } @else {
-                  <span class="local-tag">Local</span>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+  @if (estadisticas(); as s) {
+    <dl class="metrics-bar">
+      <div class="metric-cell">
+        <dt>Objetivo</dt>
+        <dd class="tabular">{{ producto().precio_objetivo }} {{ s.moneda }}</dd>
+      </div>
+      <div class="metric-cell">
+        <dt>Mínimo</dt>
+        <dd class="tabular">{{ s.minimo }} {{ s.moneda }}</dd>
+      </div>
+      <div class="metric-cell">
+        <dt>Máximo</dt>
+        <dd class="tabular">{{ s.maximo }} {{ s.moneda }}</dd>
+      </div>
+      <div class="metric-cell">
+        <dt>Lecturas</dt>
+        <dd class="tabular">{{ s.totalLecturas }} ({{ totalCambios() }} cambios)</dd>
+      </div>
+    </dl>
   }
+
+  <div class="log-section">
+    <div class="log-head">
+      <h3>Registro de precios</h3>
+      <div class="log-toggle" role="group" aria-label="Filtrar registro de precios">
+        <button type="button" [class.active]="soloCambios()" (click)="cambiarFiltroCambios(true)">
+          Solo cambios
+        </button>
+        <button type="button" [class.active]="!soloCambios()" (click)="cambiarFiltroCambios(false)">
+          Todos ({{ historial().length }})
+        </button>
+      </div>
+    </div>
+
+    @if (filasHistorial().length === 0) {
+      <div class="empty-history">Aún no hay lecturas registradas en el historial.</div>
+    } @else {
+      <div class="stocks-table-wrap" tabindex="0" role="region" aria-label="Tabla de historial de precios">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Precio</th>
+              <th scope="col">Movimiento</th>
+              <th scope="col">Evidencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of filasPaginadas(); track h.timestamp) {
+              <tr>
+                <th scope="row" class="tabular">{{ h.timestamp | date:'short' }}</th>
+                <td class="tabular"><strong>{{ h.precio }} {{ h.moneda }}</strong></td>
+                <td class="tabular">
+                  @if (h.delta !== null) {
+                    <span class="move-pill" [class.down]="h.delta < 0" [class.up]="h.delta > 0">
+                      {{ h.delta > 0 ? '+' : '' }}{{ h.delta }} {{ h.moneda }}
+                    </span>
+                  } @else if (h.etiqueta) {
+                    <span class="move-pill neutral">{{ h.etiqueta }}</span>
+                  } @else {
+                    <span class="muted">Sin cambio</span>
+                  }
+                </td>
+                <td>
+                  @if (h.captura_ruta?.startsWith('http')) {
+                    <a [href]="h.captura_ruta" target="_blank" rel="noopener noreferrer" class="evidence-link">
+                      <span>Ver captura</span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                        <polyline points="15 3 21 3 21 9" />
+                        <line x1="10" y1="14" x2="21" y2="3" />
+                      </svg>
+                    </a>
+                  } @else {
+                    <span class="muted">Local</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPaginas() > 1 && rangoPaginacion(); as rp) {
+        <nav class="stocks-pager" aria-label="Paginación del registro de precios">
+          <span class="pager-info tabular">Mostrando {{ rp.inicio }}–{{ rp.fin }} de {{ rp.total }}</span>
+          <div class="pager-controls">
+            <button
+              type="button"
+              class="btn-tool"
+              [disabled]="paginaSegura() <= 1"
+              (click)="irAPagina(paginaSegura() - 1)"
+            >
+              Anterior
+            </button>
+            <span class="pager-page tabular">{{ paginaSegura() }} / {{ totalPaginas() }}</span>
+            <button
+              type="button"
+              class="btn-tool"
+              [disabled]="paginaSegura() >= totalPaginas()"
+              (click)="irAPagina(paginaSegura() + 1)"
+            >
+              Siguiente
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  </div>
 </section>

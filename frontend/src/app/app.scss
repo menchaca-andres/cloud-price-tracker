@@ -188,7 +188,7 @@
 
 .bento-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(350px, 0.95fr);
+  grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
   gap: 1.1rem;
   align-items: start;
 }
@@ -198,13 +198,13 @@
   min-inline-size: 0;
 }
 
-.workspace-detail {
+.workspace-list {
   position: sticky;
   inset-block-start: 4.25rem;
 }
 
 .empty-detail {
-  padding: 2.5rem 1.5rem;
+  padding: 3.5rem 1.5rem;
   text-align: center;
   display: grid;
   place-items: center;
@@ -234,7 +234,7 @@
     grid-template-columns: 1fr;
   }
 
-  .workspace-detail {
+  .workspace-list {
     position: static;
   }
 }
