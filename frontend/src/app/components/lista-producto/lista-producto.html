@@ -1,96 +1,79 @@
-<section class="glass-list-tile" aria-labelledby="list-heading">
-  <div class="header-fila">
+<section class="stocks-sidebar" aria-labelledby="list-heading">
+  <div class="sidebar-head">
     <div>
-      <h2 id="list-heading">Productos monitoreados</h2>
-      <p class="sub">{{ productos().length }} seguimiento(s) en tiempo real</p>
+      <h2 id="list-heading">Productos</h2>
+      <span class="count tabular">{{ productos().length }} en seguimiento</span>
     </div>
 
-    <button type="button" class="btn-glass" (click)="actualizar.emit()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        aria-hidden="true">
+    <button
+      type="button"
+      class="btn-refresh"
+      (click)="actualizar.emit()"
+      aria-label="Actualizar lista de productos"
+      title="Actualizar lista"
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M21 12a9 9 0 1 1-2.64-6.36" />
         <polyline points="21 3 21 9 15 9" />
       </svg>
-      <span>Actualizar</span>
     </button>
   </div>
 
-  @if (cargando()) {
-  <div class="state-msg">Sincronizando precios con DynamoDB...</div>
-  } @else if (productos().length === 0) {
-  <div class="state-msg">Aún no hay productos registrados. Ingresa una URL arriba para comenzar.</div>
-  } @else {
-  <div class="lista">
-    @for (prod of productos(); track prod.id_producto) {
-    <article class="item" [class.selected]="activoId() === prod.id_producto" [class.paused]="prod.estado === 'PAUSADO'">
-      <div class="item-top">
-        <h3 class="item-title">{{ prod.titulo || 'Pendiente de primera revisión' }}</h3>
-        <a [href]="prod.url" target="_blank" rel="noopener noreferrer" class="url">{{ prod.url }}</a>
-      </div>
-
-      <div class="item-bottom">
-        <div class="meta-row">
-          <span class="meta-pill tabular">Objetivo: {{ prod.precio_objetivo }} {{ prod.moneda }}</span>
-          <span class="meta-status" [class.status-paused]="prod.estado === 'PAUSADO'">{{ prod.estado }}</span>
-        </div>
-
-        <div class="acciones">
-          @if (prod.precio_actual !== null) {
-          <div class="price-box tabular" [class.oferta]="esOferta(prod)">
-            <span class="price-val">{{ prod.precio_actual }} {{ prod.moneda }}</span>
-            @if (esOferta(prod)) {
-            <span class="offer-tag">Oferta</span>
-            }
-          </div>
-          } @else {
-          <span class="pendiente">Sin revisar</span>
-          }
-
-          <button type="button" class="btn-glass" (click)="seleccionar.emit(prod)">
-            <span>Historial</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-              aria-hidden="true">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
-
-          <button type="button" class="btn-icon" (click)="alternarEstado.emit(prod)"
-            [attr.aria-label]="prod.estado === 'ACTIVO' ? 'Pausar monitoreo' : 'Reanudar monitoreo'"
-            [title]="prod.estado === 'ACTIVO' ? 'Pausar monitoreo' : 'Reanudar monitoreo'">
-            @if (prod.estado === 'ACTIVO') {
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-              aria-hidden="true">
-              <rect x="6" y="4" width="4" height="16" rx="1" />
-              <rect x="14" y="4" width="4" height="16" rx="1" />
-            </svg>
-            } @else {
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-              aria-hidden="true">
-              <polygon points="6 4 20 12 6 20 6 4" />
-            </svg>
-            }
-          </button>
-
-          @if (confirmandoEliminarId() === prod.id_producto) {
-          <div class="confirm-group">
-            <button type="button" class="btn-danger" (click)="confirmarEliminar(prod)">Eliminar</button>
-            <button type="button" class="btn-glass" (click)="cancelarEliminar()">Cancelar</button>
-          </div>
-          } @else {
-          <button type="button" class="btn-icon btn-icon-danger" (click)="solicitarEliminar(prod.id_producto)"
-            aria-label="Eliminar producto" title="Eliminar producto">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-              <path d="M10 11v6M14 11v6" />
-            </svg>
-          </button>
-          }
-        </div>
-      </div>
-    </article>
-    }
+  <div class="search-box">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+    <input
+      type="search"
+      [ngModel]="busqueda()"
+      (ngModelChange)="busqueda.set($event)"
+      name="busqueda"
+      placeholder="Buscar producto o tienda"
+      aria-label="Buscar producto o tienda"
+    />
   </div>
+
+  @if (cargando()) {
+    <div class="state-msg">Sincronizando precios...</div>
+  } @else if (productos().length === 0) {
+    <div class="state-msg">Aún no hay productos registrados.</div>
+  } @else if (productosFiltrados().length === 0) {
+    <div class="state-msg">Sin coincidencias para "{{ busqueda() }}".</div>
+  } @else {
+    <div class="watch-list" role="listbox" aria-label="Lista de productos monitoreados">
+      @for (prod of productosFiltrados(); track prod.id_producto) {
+        <button
+          type="button"
+          class="watch-row"
+          role="option"
+          [attr.aria-selected]="activoId() === prod.id_producto"
+          [class.selected]="activoId() === prod.id_producto"
+          [class.paused]="prod.estado === 'PAUSADO'"
+          (click)="seleccionar.emit(prod)"
+        >
+          <div class="row-left">
+            <span class="row-title">{{ tituloLimpio(prod) }}</span>
+            <span class="row-sub tabular">{{ dominio(prod) }} · Obj. {{ prod.precio_objetivo }}</span>
+          </div>
+
+          <div class="row-right">
+            @if (prod.precio_actual !== null) {
+              <strong class="row-price tabular">{{ prod.precio_actual }} {{ prod.moneda }}</strong>
+            } @else {
+              <strong class="row-price muted">Pendiente</strong>
+            }
+
+            @if (esOferta(prod)) {
+              <span class="badge offer">Oferta</span>
+            } @else if (prod.estado === 'PAUSADO') {
+              <span class="badge paused">Pausado</span>
+            } @else {
+              <span class="badge active">Activo</span>
+            }
+          </div>
+        </button>
+      }
+    </div>
   }
 </section>

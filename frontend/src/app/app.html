@@ -91,21 +91,24 @@
       </section>
 
       <section class="bento-workspace" aria-label="Productos e historial">
-        <div id="productos" class="workspace-list">
+        <aside id="productos" class="workspace-list">
           <app-lista-producto
             [productos]="productos()"
             [cargando]="cargando()"
             [activoId]="productoActivo()?.id_producto ?? null"
             (actualizar)="cargarProductos()"
             (seleccionar)="onVerHistorial($event)"
-            (alternarEstado)="onAlternarEstado($event)"
-            (eliminar)="onEliminarProducto($event)"
           />
-        </div>
+        </aside>
 
-        <aside id="historial" class="workspace-detail">
+        <div id="historial" class="workspace-detail">
           @if (productoActivo(); as prod) {
-            <app-historial-precio [producto]="prod" [historial]="historialSeleccionado()" />
+            <app-historial-precio
+              [producto]="prod"
+              [historial]="historialSeleccionado()"
+              (alternarEstado)="onAlternarEstado($event)"
+              (eliminar)="onEliminarProducto($event)"
+            />
           } @else {
             <div class="glass-tile empty-detail">
               <img src="logo-tracker.svg" alt="" width="36" height="36" class="empty-mark" />
@@ -113,7 +116,7 @@
               <p>Selecciona un producto de la lista para ver su evolución de precios y evidencia en Amazon S3.</p>
             </div>
           }
-        </aside>
+        </div>
       </section>
     </main>
   </div>
