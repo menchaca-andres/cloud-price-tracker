@@ -1,69 +1,64 @@
-<div class="spatial-stage">
-  <!-- Top Floating Liquid Glass Bar -->
-  <header class="glass-topbar">
-    <div class="brand">
-      <div class="logo-plate">
-        <img src="logo-tracker.svg" alt="Cloud Price Tracker" width="24" height="24" />
-      </div>
-      <div class="brand-text">
-        <h1>Cloud Price Tracker</h1>
-        <p>Monitoreo inteligente en AWS</p>
-      </div>
-    </div>
+@if (authService.estaAutenticado()) {
+  <div class="nav-sticky-wrap">
+    <header class="apple-nav">
+      <div class="apple-nav-inner">
+        <a href="#resumen" class="nav-brand">
+          <img src="logo-tracker.svg" alt="" width="20" height="20" class="nav-logo" [class.invert]="esOscuro()" />
+          <span>Cloud Price Tracker</span>
+        </a>
 
-    <div class="topbar-actions">
-      <div class="theme-segmented" role="group" aria-label="Tema de apariencia">
-        <button
-          type="button"
-          class="seg-btn"
-          [class.active]="!esOscuro()"
-          [attr.aria-pressed]="!esOscuro()"
-          (click)="establecerTema('light')"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-          </svg>
-          <span>Light</span>
-        </button>
-        <button
-          type="button"
-          class="seg-btn"
-          [class.active]="esOscuro()"
-          [attr.aria-pressed]="esOscuro()"
-          (click)="establecerTema('dark')"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-          <span>Dark</span>
-        </button>
+        <nav class="nav-links" aria-label="Navegación principal">
+          <a href="#resumen">Resumen</a>
+          <a href="#registrar">Registrar</a>
+          <a href="#productos">Productos</a>
+          <a href="#historial">Historial</a>
+        </nav>
+
+        <div class="nav-actions">
+          <span class="nav-user">{{ authService.usuarioActual()?.nombre }}</span>
+
+          <button
+            type="button"
+            class="nav-icon-btn"
+            (click)="establecerTema(esOscuro() ? 'light' : 'dark')"
+            [attr.aria-label]="esOscuro() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+            [title]="esOscuro() ? 'Modo claro' : 'Modo oscuro'"
+          >
+            @if (esOscuro()) {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+              </svg>
+            } @else {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            }
+          </button>
+
+          <button
+            type="button"
+            class="nav-icon-btn"
+            (click)="cargarProductos()"
+            aria-label="Actualizar productos"
+            title="Actualizar datos"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+          </button>
+
+          <button type="button" class="nav-text-btn" (click)="onCerrarSesion()">Salir</button>
+        </div>
       </div>
+    </header>
+  </div>
 
-      @if (authService.estaAutenticado()) {
-        <span class="user-chip">{{ authService.usuarioActual()?.nombre }}</span>
-        <button type="button" class="btn-logout" (click)="onCerrarSesion()">Salir</button>
-        <button
-          type="button"
-          class="icon-pill"
-          (click)="cargarProductos()"
-          aria-label="Actualizar productos"
-          title="Actualizar datos"
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-            <polyline points="21 3 21 9 15 9"/>
-          </svg>
-        </button>
-      }
-    </div>
-  </header>
-
-  <!-- Main Frosted Liquid Glass Bento Shell -->
-  <main class="glass-shell">
-    @if (authService.estaAutenticado()) {
-      <!-- Top Bento Row: KPIs + Registration -->
-      <section class="bento-top" aria-label="Resumen y registro">
+  <div class="spatial-stage">
+    <!-- Main Frosted Bento Shell -->
+    <main class="glass-shell">
+      <section id="resumen" class="bento-top" aria-label="Resumen y registro">
         <div class="kpi-grid">
           <article class="glass-tile kpi">
             <span class="kpi-label">Monitoreados</span>
@@ -90,12 +85,13 @@
           </article>
         </div>
 
-        <app-formulario-producto (crearProducto)="onCrearProducto($event)" />
+        <div id="registrar">
+          <app-formulario-producto (crearProducto)="onCrearProducto($event)" />
+        </div>
       </section>
 
-      <!-- Main 2-Column Bento Workspace -->
       <section class="bento-workspace" aria-label="Productos e historial">
-        <div class="workspace-list">
+        <div id="productos" class="workspace-list">
           <app-lista-producto
             [productos]="productos()"
             [cargando]="cargando()"
@@ -107,7 +103,7 @@
           />
         </div>
 
-        <aside class="workspace-detail">
+        <aside id="historial" class="workspace-detail">
           @if (productoActivo(); as prod) {
             <app-historial-precio [producto]="prod" [historial]="historialSeleccionado()" />
           } @else {
@@ -119,8 +115,8 @@
           }
         </aside>
       </section>
-    } @else {
-      <app-auth-card (autenticado)="cargarProductos()" />
-    }
-  </main>
-</div>
+    </main>
+  </div>
+} @else {
+  <app-auth-card (autenticado)="cargarProductos()" />
+}
