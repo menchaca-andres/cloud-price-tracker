@@ -1,6 +1,6 @@
 # Cloud Price Tracker
 
-Plataforma web multiusuario desplegada en la nube para el monitoreo automatizado de precios en tiendas de comercio electrónico, visualización de tendencias históricas con rangos temporales e historial paginado, y envío de alertas privadas anti-spam ante caídas de precio.
+Plataforma web multiusuario desplegada en la nube para el monitoreo automatizado de precios en tiendas de comercio electrónico, visualización de tendencias históricas con rangos temporales e historial paginado, y envío de alertas privadas por correo ante ofertas y cambios reales de precio (subas o bajas).
 
 Proyecto final de **Computación en la Nube** — Universidad Católica Boliviana "San Pablo" (Semestre 2-2026).
 
@@ -33,7 +33,7 @@ Amazon EC2 (t3.micro + 2 GB Swap + IAM Role) ◄────────┘
 
 * **Frontend:** Angular 22 (Signals, componentes standalone en `models/`, `services/`, `interceptors/`, `utils/` y `components/`, acceso multiusuario con interceptor HTTP JWT, buscador de productos por nombre o tienda, gráfico SVG interactivo con selector de rangos `24H`/`7D`/`30D`/`Todo` y cursor de lectura, historial filtrado por cambios con paginación y controles para pausar/reanudar/eliminar), compilado con Bun y alojado en **Amazon S3**.
 * **Backend:** Bun, Express, TypeScript, `jsonwebtoken`, `Bun.password` y AWS SDK v3 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, `@aws-sdk/client-sns`). Gestiona cuentas en `USUARIOS`, firma tokens JWT de 7 días, suscribe correos en SNS con `FilterPolicy` por `usuario_email` y aísla los endpoints CRUD por usuario autenticado.
-* **Worker de Extracción:** Bun, Playwright v1.65.1 (Chromium headless) sobre `mcr.microsoft.com/playwright:v1.65.1-noble` con binario de Bun vía *multi-stage copy*. Extracción en cascada de 3 capas (JSON-LD, Meta Tags OpenGraph/Schema.org y selectores CSS), cierre automático de modales antes de capturar pantalla, detección de moneda (`BOB`, `USD`, `GBP`, `EUR`, `PEN`), subida de evidencias a **Amazon S3** y alertas anti-spam (`ultimo_precio_alertado`) sobre **Amazon SNS** etiquetadas con `MessageAttributes.usuario_email`.
+* **Worker de Extracción:** Bun, Playwright v1.65.1 (Chromium headless) sobre `mcr.microsoft.com/playwright:v1.65.1-noble` con binario de Bun vía *multi-stage copy*. Extracción en cascada de 3 capas (JSON-LD, Meta Tags OpenGraph/Schema.org y selectores CSS), cierre automático de modales antes de capturar pantalla, detección de moneda (`BOB`, `USD`, `GBP`, `EUR`, `PEN`), subida de evidencias a **Amazon S3** y regla híbrida de notificaciones sobre **Amazon SNS** etiquetadas con `MessageAttributes.usuario_email` (alerta de oferta en primera lectura si cumple el objetivo, y alertas diferenciadas de `Oferta`, `Baja` o `Aumento` únicamente cuando el precio cambia respecto a la lectura anterior).
 * **Base de Datos:** Amazon DynamoDB en producción (`us-east-1`) y `amazon/dynamodb-local` + `dynamodb-admin` en desarrollo local.
 * **Automatización Cloud:** Amazon EventBridge + AWS Systems Manager (SSM Run Command) ejecutando el contenedor Worker de forma programada en EC2 sin llaves SSH.
 * **Contenedores y CI/CD:** Docker, Docker Compose (`docker-compose.yml` local con `healthcheck` / `docker-compose.prod.yml` producción), Amazon ECR (`linux/amd64`) y GitHub Actions (`ci.yml` + `deploy.yml`).
