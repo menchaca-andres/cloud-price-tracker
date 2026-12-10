@@ -1,6 +1,6 @@
 # Cloud Price Tracker
 
-Plataforma web distribuida en la nube para el monitoreo automatizado de precios en tiendas de comercio electrónico, visualización de tendencias históricas con detección de mínimo histórico y envío de alertas anti-spam en tiempo real ante caídas de precio.
+Plataforma web multiusuario desplegada en la nube para el monitoreo automatizado de precios en tiendas de comercio electrónico, visualización de tendencias históricas con rangos temporales e historial paginado, y envío de alertas privadas anti-spam ante caídas de precio.
 
 Proyecto final de **Computación en la Nube** — Universidad Católica Boliviana "San Pablo" (Semestre 2-2026).
 
@@ -11,29 +11,29 @@ Proyecto final de **Computación en la Nube** — Universidad Católica Bolivian
 ## Arquitectura
 
 ```text
-Usuario (Navegador Web)
+Usuarios (Navegador Web + Sesión JWT)
    │
    ▼
 Amazon S3 (Static Website Hosting — Angular 22 + Gráfico SVG)
    │
-   │  REST API (HTTP :3000)                  Amazon EventBridge (Regla programada)
+   │  REST API (HTTP :3000 + Bearer JWT)     Amazon EventBridge (Regla programada)
    ▼                                                  │  SSM Run Command (AWS-RunShellScript)
 Amazon EC2 (t3.micro + 2 GB Swap + IAM Role) ◄────────┘
-   ├── Contenedor Backend (Bun + Express + TypeScript — CRUD completo)
+   ├── Contenedor Backend (Bun + Express + TS — Auth JWT + CRUD aislado por usuario)
    └── Contenedor Worker  (Bun + Playwright / Chromium Headless)
           │
-          ├──► Amazon DynamoDB (Tablas: PRODUCTOS, HISTORIAL_PRECIOS)
+          ├──► Amazon DynamoDB (Tablas: USUARIOS, PRODUCTOS, HISTORIAL_PRECIOS)
           ├──► Amazon S3       (/capturas/*.png — Evidencia visual)
-          └──► Amazon SNS      (Topic: PriceTrackerAlerts -> Email anti-spam)
+          └──► Amazon SNS      (Topic: PriceTrackerAlerts + Filter Policies por usuario)
 ```
 
 ---
 
 ## Stack Tecnológico
 
-* **Frontend:** Angular 22 (Signals, componentes modulares en `models/`, `services/` y `components/`, gráfico SVG interactivo de tendencia con mínimo histórico y controles para pausar/reanudar/eliminar), compilado con Bun y alojado en **Amazon S3**.
-* **Backend:** Bun, Express, TypeScript y AWS SDK v3 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`).
-* **Worker de Extracción:** Bun, Playwright v1.65.1 (Chromium headless) sobre `mcr.microsoft.com/playwright:v1.65.1-noble` con binario de Bun vía *multi-stage copy*. Extracción en cascada de 3 capas (JSON-LD, Meta Tags OpenGraph/Schema.org y selectores CSS), cierre automático de modales antes de capturar pantalla, detección de moneda (`BOB`, `USD`, `GBP`, `EUR`, `PEN`), subida de evidencias a **Amazon S3** y control anti-spam (`ultimo_precio_alertado`) sobre **Amazon SNS**.
+* **Frontend:** Angular 22 (Signals, componentes standalone en `models/`, `services/`, `interceptors/`, `utils/` y `components/`, acceso multiusuario con interceptor HTTP JWT, buscador de productos por nombre o tienda, gráfico SVG interactivo con selector de rangos `24H`/`7D`/`30D`/`Todo` y cursor de lectura, historial filtrado por cambios con paginación y controles para pausar/reanudar/eliminar), compilado con Bun y alojado en **Amazon S3**.
+* **Backend:** Bun, Express, TypeScript, `jsonwebtoken`, `Bun.password` y AWS SDK v3 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, `@aws-sdk/client-sns`). Gestiona cuentas en `USUARIOS`, firma tokens JWT de 7 días, suscribe correos en SNS con `FilterPolicy` por `usuario_email` y aísla los endpoints CRUD por usuario autenticado.
+* **Worker de Extracción:** Bun, Playwright v1.65.1 (Chromium headless) sobre `mcr.microsoft.com/playwright:v1.65.1-noble` con binario de Bun vía *multi-stage copy*. Extracción en cascada de 3 capas (JSON-LD, Meta Tags OpenGraph/Schema.org y selectores CSS), cierre automático de modales antes de capturar pantalla, detección de moneda (`BOB`, `USD`, `GBP`, `EUR`, `PEN`), subida de evidencias a **Amazon S3** y alertas anti-spam (`ultimo_precio_alertado`) sobre **Amazon SNS** etiquetadas con `MessageAttributes.usuario_email`.
 * **Base de Datos:** Amazon DynamoDB en producción (`us-east-1`) y `amazon/dynamodb-local` + `dynamodb-admin` en desarrollo local.
 * **Automatización Cloud:** Amazon EventBridge + AWS Systems Manager (SSM Run Command) ejecutando el contenedor Worker de forma programada en EC2 sin llaves SSH.
 * **Contenedores y CI/CD:** Docker, Docker Compose (`docker-compose.yml` local con `healthcheck` / `docker-compose.prod.yml` producción), Amazon ECR (`linux/amd64`) y GitHub Actions (`ci.yml` + `deploy.yml`).
@@ -50,19 +50,20 @@ cloud-price-tracker/
 ├── backend/
 │   ├── src/
 │   │   ├── config/dynamo.ts    # Cliente híbrido (local vs AWS IAM Role)
-│   │   ├── controllers/        # CRUD completo de productos e historial
-│   │   ├── routes/             # Rutas /api/productos
-│   │   └── scripts/            # initTables.ts (creación de tablas locales)
+│   │   ├── controllers/        # Autenticación JWT + CRUD aislado de productos e historial
+│   │   ├── middlewares/        # Verificación de token Authorization: Bearer
+│   │   ├── routes/             # Rutas /api/auth y /api/productos
+│   │   └── scripts/            # initTables.ts (creación de USUARIOS, PRODUCTOS e HISTORIAL_PRECIOS)
 │   └── Dockerfile              # Basado en oven/bun:1-alpine
 ├── worker/
 │   ├── src/
 │   │   ├── config/dynamo.ts    # Cliente híbrido (local vs AWS IAM Role)
 │   │   ├── extraer.ts          # Motor Playwright 3 capas + cierre de modales + S3
-│   │   └── index.ts            # Barrido de productos ACTIVOS + DynamoDB + SNS anti-spam
+│   │   └── index.ts            # Barrido de productos ACTIVOS + DynamoDB + SNS por usuario
 │   └── Dockerfile              # Playwright v1.65.1 + multi-stage copy de Bun
 ├── frontend/
 │   ├── public/logo-tracker.svg # Logo vectorial del proyecto
-│   └── src/app/                # Aplicación modular Angular 22 + gráfico SVG
+│   └── src/app/                # Aplicación modular Angular 22 (auth, buscador, gráfico SVG, paginación)
 ├── docker-compose.yml          # Entorno local (DynamoDB Local + Admin + Backend + Worker)
 └── docker-compose.prod.yml     # Entorno producción en EC2 (ECR + IAM Role + SNS + S3)
 ```
@@ -76,7 +77,7 @@ cloud-price-tracker/
 * [Bun](https://bun.sh/)
 
 ### 1. Configurar variables de entorno locales
-Crear los archivos `backend/.env` y `worker/.env` (ignorados por Git) definiendo `PORT`, `AWS_REGION`, `DYNAMODB_ENDPOINT`, `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` apuntando al contenedor `dynamodb-local`.
+Crear los archivos `backend/.env` y `worker/.env` (ignorados por Git) con las variables locales requeridas para el puerto, región AWS, endpoint de DynamoDB Local, credenciales locales de desarrollo y clave de firma JWT.
 
 ### 2. Levantar servicios con Docker Compose
 ```bash
@@ -89,7 +90,7 @@ docker compose up -d --build
 ```bash
 cd backend
 bun install
-bun run src/scripts/initTables.ts
+DYNAMODB_ENDPOINT=http://localhost:8000 bun run src/scripts/initTables.ts
 ```
 
 ### 4. Levantar Frontend Angular en desarrollo
@@ -109,14 +110,16 @@ docker compose up --build worker
 
 ## Endpoints de la API
 
-| Método | Ruta | Descripción |
-| :--- | :--- | :--- |
-| `GET` | `/health` | Estado del servicio backend |
-| `POST` | `/api/productos` | Registra una nueva URL, precio objetivo y moneda en `PRODUCTOS` |
-| `GET` | `/api/productos` | Lista todos los productos monitoreados |
-| `GET` | `/api/productos/:id_historial/historial` | Retorna la serie temporal de precios y capturas desde `HISTORIAL_PRECIOS` |
-| `PATCH` | `/api/productos/:id/estado` | Alterna el estado del producto entre `ACTIVO` y `PAUSADO` |
-| `DELETE` | `/api/productos/:id` | Elimina el producto y limpia su historial en DynamoDB |
+| Método | Ruta | Auth | Descripción |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/health` | Pública | Estado del servicio backend |
+| `POST` | `/api/auth/register` | Pública | Registra un usuario en `USUARIOS`, suscribe su correo a SNS con `FilterPolicy` y retorna JWT |
+| `POST` | `/api/auth/login` | Pública | Valida credenciales (`Bun.password`) y retorna token JWT (7 días) |
+| `POST` | `/api/productos` | JWT | Registra una nueva URL, precio objetivo y moneda asociada al usuario autenticado |
+| `GET` | `/api/productos` | JWT | Lista únicamente los productos monitoreados del usuario autenticado |
+| `GET` | `/api/productos/:id_historial/historial` | JWT | Retorna la serie temporal de precios y capturas del producto verificado |
+| `PATCH` | `/api/productos/:id/estado` | JWT | Alterna el estado del producto entre `ACTIVO` y `PAUSADO` |
+| `DELETE` | `/api/productos/:id` | JWT | Elimina el producto y limpia su historial en DynamoDB |
 
 ---
 
