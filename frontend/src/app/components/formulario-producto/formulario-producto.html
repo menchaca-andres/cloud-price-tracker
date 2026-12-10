@@ -1,7 +1,7 @@
 <section class="glass-form-tile" aria-labelledby="form-heading">
   <div class="tile-header">
     <h2 id="form-heading">Registrar nuevo producto</h2>
-    <span class="hint">Compatible con Multicenter, Shopify y WooCommerce</span>
+    <span class="hint">Compatible con tiendas VTEX, Shopify y WooCommerce</span>
   </div>
 
   <form (ngSubmit)="enviar()" class="form-grid">
@@ -39,6 +39,7 @@
       <label for="select-moneda" class="sr-only">Moneda</label>
       <select id="select-moneda" name="moneda" [(ngModel)]="moneda">
         <option value="BOB">BOB</option>
+        <option value="PEN">PEN</option>
         <option value="USD">USD</option>
         <option value="GBP">GBP</option>
         <option value="EUR">EUR</option>
