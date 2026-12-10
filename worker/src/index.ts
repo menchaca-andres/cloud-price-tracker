@@ -5,20 +5,39 @@ import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
 
 const snsClient = new SNSClient({ region: process.env.AWS_REGION });
 
+type TipoAlerta = "OFERTA" | "BAJA" | "SUBA";
+
 interface Producto {
     id_producto: string;
     url: string;
     precio_objetivo: number;
-    ultimo_precio_alertado: number;
+    precio_actual?: number | null;
+    ultimo_precio_alertado?: number;
     usuario_email?: string;
 }
 
-async function enviarAlertaSNS(producto: Producto, titulo: string, precio: number, moneda: string) {
+async function enviarAlertaSNS(producto: Producto, titulo: string, precio: number, moneda: string, tipo: TipoAlerta, precioAnterior: number | null) {
     const topicArn = process.env.SNS_TOPIC_ARN;
-    const mensaje = `OFERTA DETECTADA! \n\nProducto: ${titulo}\nPrecio actual: ${precio} ${moneda}\nTu precio objetivo: ${producto.precio_objetivo} ${moneda}\nLink: ${producto.url}`;
+    const tituloCorto = titulo.replace(/\s+/g, " ").trim().slice(0, 55);
+
+    const encabezados: Record<TipoAlerta, { asunto: string; tituloMsg: string }> = {
+        OFERTA: { asunto: `Oferta detectada: ${tituloCorto}`, tituloMsg: "OFERTA DETECTADA" },
+        BAJA: { asunto: `Baja de precio: ${tituloCorto}`, tituloMsg: "BAJA DE PRECIO DETECTADA" },
+        SUBA: { asunto: `Aumento de precio: ${tituloCorto}`, tituloMsg: "AUMENTO DE PRECIO DETECTADO" },
+    };
+
+    const lineas = [
+        encabezados[tipo].tituloMsg,
+        "",
+        `Producto: ${titulo}`,
+        ...(precioAnterior !== null ? [`Precio anterior: ${precioAnterior} ${moneda}`, `Precio actual: ${precio} ${moneda} (${precio > precioAnterior ? "+" : ""}${Number((precio - precioAnterior).toFixed(2))} ${moneda})`,] : [`Precio actual: ${precio} ${moneda}`]),
+        `Precio objetivo: ${producto.precio_objetivo} ${moneda}`,
+        `Enlace: ${producto.url}`,
+    ];
+    const mensaje = lineas.join("\n");
 
     if (!topicArn) {
-        console.log(`Alerta SIMULADA para ${producto.usuario_email} \n${mensaje}`);
+        console.log(`Alerta SIMULADA [${tipo}] para ${producto.usuario_email}\n${mensaje}`);
         return;
     }
 
@@ -26,7 +45,7 @@ async function enviarAlertaSNS(producto: Producto, titulo: string, precio: numbe
 
     await snsClient.send(new PublishCommand({
         TopicArn: topicArn,
-        Subject: `Baja de precio: ${titulo.slice(0, 50)}`,
+        Subject: encabezados[tipo].asunto,
         Message: mensaje,
         ...(destinatario && {
             MessageAttributes: {
@@ -38,13 +57,31 @@ async function enviarAlertaSNS(producto: Producto, titulo: string, precio: numbe
         })
     }));
 
-    console.log("Alerta REAL enviada por Amazon SNS");
+    console.log(`Alerta REAL [${tipo}] enviada por Amazon SNS`);
+}
+
+function evaluarTipoAlerta(precioNuevo: number, precioAnterior: number | null, precioObjetivo: number): TipoAlerta | null {
+    if (precioNuevo <= 0) return null;
+
+    // Primera lectura: alertar solo si ya está dentro del precio objetivo
+    if (precioAnterior === null) {
+        return precioNuevo <= precioObjetivo ? "OFERTA" : null;
+    }
+
+    // Lecturas siguientes: alertar únicamente si el precio cambió
+    if (precioNuevo === precioAnterior) return null;
+    if (precioNuevo < precioAnterior) {
+        return precioNuevo <= precioObjetivo ? "OFERTA" : "BAJA";
+    }
+    return "SUBA";
 }
 
 async function procesarProducto(producto: Producto) {
     console.log(`Procesando producto ID: ${producto.id_producto}`);
 
     try {
+        const precioAnterior = typeof producto.precio_actual === "number" && producto.precio_actual > 0 ? producto.precio_actual : null;
+
         // extraer datos con playwright
         const datos = await ProductoExtraido(producto.url);
         const timestamp = new Date().toISOString();
@@ -77,21 +114,21 @@ async function procesarProducto(producto: Producto) {
         }));
         console.log("Historial guardado y producto actualizado en DynamoDB");
 
-        // reglas de negocio
-        const alertar = producto.ultimo_precio_alertado !== undefined ? datos.precio < producto.ultimo_precio_alertado : datos.precio <= producto.precio_objetivo;
+        // regla híbrida de notificaciones
+        const tipoAlerta = evaluarTipoAlerta(datos.precio, precioAnterior, producto.precio_objetivo);
 
-        if (datos.precio > 0 && alertar) {
-            await enviarAlertaSNS(producto, datos.titulo, datos.precio, datos.moneda);
+        if (tipoAlerta) {
+            await enviarAlertaSNS(producto, datos.titulo, datos.precio, datos.moneda, tipoAlerta, precioAnterior);
             await docClient.send(new UpdateCommand({
                 TableName: "PRODUCTOS",
                 Key: { id_producto: producto.id_producto },
                 UpdateExpression: "SET ultimo_precio_alertado = :alertado",
                 ExpressionAttributeValues: { ":alertado": datos.precio }
             }));
-        } else if (datos.precio > 0 && datos.precio <= producto.precio_objetivo) {
-            console.log(`Oferta ya notificada a ${producto.ultimo_precio_alertado}. Sin nueva baja.`);
+        } else if (precioAnterior !== null && datos.precio === precioAnterior) {
+            console.log(`Sin cambios de precio (${datos.precio} ${datos.moneda}). Sin correo.`);
         } else {
-            console.log(`Sin oferta! Precio actual (${datos.precio}) > Precio objetivo (${producto.precio_objetivo})`);
+            console.log(`Primera lectura sin oferta (${datos.precio} > ${producto.precio_objetivo}).`);
         }
     } catch (error) {
         console.log(`Error al procesar el producto ${producto.id_producto}:`, error);
