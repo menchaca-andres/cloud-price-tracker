@@ -14,7 +14,7 @@ function detectarMoneda(texto: string): string {
   if (texto.includes("£") || texto.includes("GBP")) return "GBP";
   if (texto.includes("€") || texto.includes("EUR")) return "EUR";
   if (texto.includes("Bs") || texto.includes("BOB")) return "BOB";
-  if (texto.includes("S/")) return "PEN";
+  if (texto.includes("S/") || texto.includes("PEN")) return "PEN";
   if (texto.includes("USD") || texto.includes("$")) return "USD";
   return "USD";
 }
@@ -153,7 +153,7 @@ export async function ProductoExtraido(url: string): Promise<DatosExtraidos> {
 
     if (bucket) {
       await pagina.keyboard.press('Escape').catch(() => { });
-      const btnCerrar = pagina.locator('button:has-text("Confirmar"), button[aria-label="Close"], ,vtex-modal-layout-0-x-closeButton').first();
+      const btnCerrar = pagina.locator('button:has-text("Confirmar"), button[aria-label="Close"], .vtex-modal-layout-0-x-closeButton').first();
 
       if (await btnCerrar.isVisible({ timeout: 500 }).catch(() => false)) {
         await btnCerrar.click().catch(() => { });
